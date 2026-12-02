@@ -298,6 +298,13 @@ ymir_init_options_struct (gcc_options *opts) {
     /* The GC scans the heap conservatively: a stale pointer left in the padding
        of an aggregate copied from the stack would keep its target alive.  */
     opts->x_flag_zero_init_padding_bits = ZERO_INIT_PADDING_BITS_ALL;
+
+    /* That only covers the aggregates GCC initializes from a constructor: a
+       record built field by field on the stack keeps whatever an earlier call
+       left in its padding, and carries it into the heap when copied there.
+       Zero every automatic variable by default, padding included;
+       -ftrivial-auto-var-init=uninitialized still turns it off.  */
+    opts->x_flag_auto_var_init = AUTO_INIT_ZERO;
 }
 
 static unsigned int
