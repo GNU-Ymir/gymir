@@ -192,23 +192,15 @@ extern "C" void c_binding_set_tuple_fields_type (tree record_type, uint64_t nbFi
 }
 
 
-extern "C" void c_binding_finalize_tuple_type (tree record_type, bool isUnion, bool isPacked, uint32_t size) {
-    layout_type (record_type);
-
+extern "C" void c_binding_finalize_tuple_type (tree record_type, bool isUnion, bool isPacked, uint32_t) {
     if (isPacked && !isUnion) {
-        uint32_t size__ = 0;
-        tree field_decl = TYPE_FIELDS (record_type);
-        while (field_decl != nullptr) {
-            size += TREE_INT_CST_LOW (TYPE_SIZE_UNIT (TREE_TYPE (field_decl)));
-            field_decl = TREE_CHAIN (field_decl);
-        }
-
-        TYPE_SIZE (record_type) = bitsize_int (size__ * BITS_PER_UNIT);
-        TYPE_SIZE_UNIT (record_type) = size_int (size__);
         TYPE_PACKED (record_type) = 1;
-        SET_TYPE_ALIGN (record_type, 1 * BITS_PER_UNIT);
+        for (tree field = TYPE_FIELDS (record_type) ; field != nullptr ; field = TREE_CHAIN (field)) {
+            DECL_PACKED (field) = 1;
+        }
     }
 
+    layout_type (record_type);
     compute_record_mode (record_type);
 }
 
