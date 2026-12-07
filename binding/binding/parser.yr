@@ -73,17 +73,46 @@ extern (C) fn ymir_binding_parse_yil_file(filename: Path, ref mut importer: YILI
     }
 }
 
+/**
+ * Write YIL files into the directory of -fyil, cleaned of the definitions importing them together
+ * would drop(cf. YILCleaner), so that they can be compiled in separate processes
+ * @params:
+ *    - files: the YIL files, in the order they would be imported
+ * */
+fn cleanYILFiles(files: [Path]) {
+    let dmut cleaner = copy YILCleaner();
+    for f in files {
+        cleaner:.read(f);
+    }
+
+    cleaner.write(state::yilOutputDir());
+} catch {
+    err: &ErrorMsg => {
+        println(format("%", err));
+        c_binding_fatal_error();
+    }
+}
+
 extern (C) fn ymir_binding_parse_file(nb_files: u32, filenames: *(*c8)) {
     let mut importer = YILImporter();
+    let mut toClean: [Path] = [];
 
     for i in 0u32 .. nb_files {
         let filename = filenames[i].fromStringZ();
         let filePath = Path(filename);
         if filePath.extension() == CommonVars::YIL_EXTENSION {
-            ymir_binding_parse_yil_file(filePath, ref importer);
+            if state::isExportYIL() {
+                toClean ~= [filePath];
+            } else {
+                ymir_binding_parse_yil_file(filePath, ref importer);
+            }
         } else {
             ymir_binding_parse_ymir_file(filename);
         }
+    }
+
+    if toClean.len != 0 {
+        cleanYILFiles(toClean);
     }
 
     if !importer.isEmpty() {
