@@ -33,6 +33,9 @@ pub record GenerateVisitor {
     // The function being generated
     let mut _currentFunctionContext: tree_t = null;
 
+    // The location of the frame being generated
+    let mut _frameLoc: &Word = EOF_WORD;
+
     // The declaration of the variable in the current function context id => varDeclTree
     let mut _varDecls: [mut[usize => mut tree_t]] = [];
 
@@ -140,6 +143,7 @@ pub record GenerateVisitor {
 
         self:.setCurrentFunctionContext(fnDecl);
         self:.enterFrame();
+        self._frameLoc = frame.loc;
 
         let args = self:.generateFrameArguments(frame);
         let resDecl = decl::buildResultDecl(frame.loc, self:.generateType(frame.retType));
@@ -849,7 +853,10 @@ pub record GenerateVisitor {
         self:.getStackVarDeclChain():.append(var);
         self:.insertVariable(v.id, var);
 
-        let decl = decl::buildDeclTree(v.loc, types::voidTypeTree(), var);
+        // The declaration keeps the line of the variable, but the statement is on the line of the
+        // function: GCC zeroes the variable there, so that a breakpoint on the line of a `let`
+        // stops after the zeroing, where the statement of the line runs
+        let decl = decl::buildDeclTree(self._frameLoc, types::voidTypeTree(), var);
         list:.append(decl);
     }
 
